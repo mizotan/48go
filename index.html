@@ -1607,22 +1607,27 @@
       const OTHER_LABEL = '1〜3以外・当てはまらない';
 
       // 4択（1〜3 + 4: 1〜3の回答以外）の確率分布を生成
-      function buildDist4(groups, strength = 0.80, otherLeak = 0.12) {
+      function buildDist4(groups, strength = 0.72, otherLeak = 0.12, outsideOther = 0.72) {
         const miss = (1 - strength - otherLeak) / 2;
-        const outsideOther = 0.82;
         const outsideChoice = (1 - outsideOther) / 3;
         const map = {};
         for (const id of ALL_IDS) {
-          let chosen = -1;
-          if (groups[0] && groups[0].includes(id)) chosen = 0;
-          else if (groups[1] && groups[1].includes(id)) chosen = 1;
-          else if (groups[2] && groups[2].includes(id)) chosen = 2;
-
-          if (chosen === -1) {
+          const matches = [];
+          for (let g = 0; g < 3; g++) {
+            if (groups[g] && groups[g].includes(id)) matches.push(g);
+          }
+          if (matches.length === 0) {
             map[id] = [outsideChoice, outsideChoice, outsideChoice, outsideOther];
-          } else {
+          } else if (matches.length === 1) {
             const dist = [miss, miss, miss, otherLeak];
-            dist[chosen] = strength;
+            dist[matches[0]] = strength;
+            map[id] = dist;
+          } else {
+            const nonMatchCount = 3 - matches.length;
+            const nonMatchMass = nonMatchCount > 0 ? (1 - strength - otherLeak) / nonMatchCount : 0;
+            const splitStrength = matches.length === 3 ? (1 - otherLeak) / 3 : strength / matches.length;
+            const dist = [nonMatchMass, nonMatchMass, nonMatchMass, otherLeak];
+            for (const g of matches) dist[g] = splitStrength;
             map[id] = dist;
           }
         }
@@ -1651,7 +1656,7 @@
             ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','yamanashi','nagano','shizuoka'],
             ['toyama','ishikawa','fukui','gifu','aichi','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','shimane','okayama','hiroshima','yamaguchi','tokushima','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima'],
             ['okinawa']
-          ], 0.80, 0.12)
+          ], 0.72, 0.12, 0.72)
         },
         {
           id: 'a_nori',
@@ -1664,10 +1669,10 @@
             OTHER_LABEL
           ],
           dist: buildDist4([
-            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','toyama','yamanashi','nagano','gifu','shizuoka','aichi'],
-            ['ishikawa','fukui','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','shimane','okayama','hiroshima','yamaguchi','tokushima','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima'],
+            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','toyama','ishikawa','yamanashi','nagano','gifu','shizuoka','aichi'],
+            ['fukui','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','shimane','okayama','hiroshima','yamaguchi','tokushima','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima'],
             ['okinawa']
-          ], 0.80, 0.12)
+          ], 0.72, 0.12, 0.72)
         },
         {
           id: 'a_meat',
@@ -1683,7 +1688,7 @@
             ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','toyama','yamanashi','nagano','shizuoka','kagoshima','okinawa'],
             ['ishikawa','fukui','gifu','aichi','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','shimane','okayama','hiroshima','yamaguchi','tokushima','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto'],
             ['oita','miyazaki']
-          ], 0.78, 0.12)
+          ], 0.62, 0.14, 0.72)
         },
         {
           id: 'a_zouni',
@@ -1692,14 +1697,14 @@
           choices: [
             '角餅 × すまし汁（醤油ベース）',
             '丸餅 × すまし汁・白味噌など',
-            'あん餅入り・濃い赤味噌・具だくさん独自系',
-            OTHER_LABEL
+            'あん餅入り・小豆雑煮・味噌仕立てなど地域独自の組み合わせ',
+            '1〜3以外・当てはまらない（食べない習慣も含む）'
           ],
           dist: buildDist4([
-            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','toyama','yamanashi','nagano','gifu','shizuoka'],
-            ['ishikawa','fukui','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','shimane','okayama','hiroshima','yamaguchi','tokushima','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima'],
-            ['aichi','kagawa','okinawa']
-          ], 0.82, 0.10)
+            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','toyama','yamanashi','nagano','gifu','shizuoka','aichi'],
+            ['ishikawa','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','okayama','hiroshima','yamaguchi','tokushima','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima'],
+            ['fukui','tottori','shimane','kagawa','okinawa']
+          ], 0.72, 0.12, 0.72)
         },
         {
           id: 'a_soy',
@@ -1713,9 +1718,9 @@
           ],
           dist: buildDist4([
             ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','yamanashi','nagano','shizuoka','aichi'],
-            ['toyama','ishikawa','fukui','gifu','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','okayama','hiroshima','tokushima','kagawa','ehime','kochi','okinawa'],
-            ['shimane','yamaguchi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima']
-          ], 0.82, 0.10)
+            ['toyama','ishikawa','fukui','gifu','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','okayama','hiroshima','tokushima','kagawa','ehime','okinawa'],
+            ['shimane','yamaguchi','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima']
+          ], 0.72, 0.12, 0.72)
         },
         {
           id: 'a_naosu',
@@ -1731,7 +1736,7 @@
             ['shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','shimane','okayama','hiroshima','yamaguchi','tokushima','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima'],
             ['fukui','gifu','aichi','mie','ishikawa','okinawa'],
             ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','toyama','yamanashi','nagano','shizuoka']
-          ], 0.82, 0.10)
+          ], 0.72, 0.12, 0.72)
         },
         {
           id: 'a_throw',
@@ -1739,15 +1744,15 @@
           text: '「ゴミを捨てる」という意味で聞く言い回しに一番近いのは？（親世代も含めて）',
           choices: [
             '普通に「捨てる」と言う',
-            '「ゴミを投げる」「うっちゃる」と言うことがある',
+            '「ゴミを投げる」と言うことがある',
             '「ほかす」「ほる」と言うことがある',
             OTHER_LABEL
           ],
           dist: buildDist4([
             ['tokyo','kanagawa','saitama','chiba','ibaraki','tochigi','gunma','shizuoka','okayama','hiroshima','yamaguchi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa'],
-            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','niigata','yamanashi','nagano'],
-            ['toyama','ishikawa','fukui','gifu','aichi','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','shimane','tokushima','kagawa','ehime','kochi']
-          ], 0.80, 0.10)
+            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','niigata','fukui','yamanashi','nagano'],
+            ['toyama','ishikawa','gifu','aichi','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','shimane','tokushima','kagawa','ehime','kochi']
+          ], 0.72, 0.12, 0.72)
         },
         {
           id: 'a_bandaid',
@@ -1760,10 +1765,10 @@
             OTHER_LABEL
           ],
           dist: buildDist4([
-            ['ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','yamanashi','nagano','gifu','shizuoka','aichi','mie','shiga','kyoto','osaka','hyogo','nara','okayama','hiroshima','tokushima','kagawa'],
-            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','wakayama','tottori','shimane','yamaguchi','ehime','kochi','saga','nagasaki'],
-            ['toyama','ishikawa','fukui','fukuoka','kumamoto','oita','miyazaki','kagoshima','okinawa']
-          ], 0.78, 0.12)
+            ['ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','ishikawa','fukui','nagano','gifu','shizuoka','aichi','mie','shiga','kyoto','osaka','hyogo','hiroshima','tokushima','kagawa'],
+            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','yamanashi','wakayama','tottori','shimane','okayama','yamaguchi','ehime','kochi','fukuoka','saga','nagasaki','kagoshima'],
+            ['toyama','nara','kumamoto','oita','miyazaki','okinawa']
+          ], 0.72, 0.12, 0.72)
         },
         {
           id: 'a_sit',
@@ -1776,10 +1781,10 @@
             OTHER_LABEL
           ],
           dist: buildDist4([
-            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','yamanashi','nagano','shizuoka','aichi','gifu'],
-            ['shiga','kyoto','osaka','hyogo','nara','wakayama','okayama','hiroshima','tokushima','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima'],
-            ['toyama','ishikawa','fukui','mie','tottori','shimane','yamaguchi','okinawa']
-          ], 0.76, 0.14)
+            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','yamanashi','nagano','shizuoka','aichi','gifu','saga','kumamoto','oita','kagoshima'],
+            ['shiga','kyoto','osaka','hyogo','nara','wakayama','okayama','hiroshima','tokushima','kagawa','ehime','kochi'],
+            ['toyama','ishikawa','fukui','mie','tottori','shimane','yamaguchi','fukuoka','nagasaki','miyazaki','okinawa']
+          ], 0.50, 0.18, 0.72)
         },
         {
           id: 'a_paper',
@@ -1787,15 +1792,15 @@
           text: '学校の発表で使う大きな白い紙、子どもの頃は何と呼んでいた？（親や先生も含めて）',
           choices: [
             '模造紙',
-            '広用紙・大用紙・洋紙',
+            '広用紙・大用紙・洋紙・ガンピ',
             'B紙・鳥の子紙',
             OTHER_LABEL
           ],
           dist: buildDist4([
-            ['hokkaido','aomori','iwate','miyagi','akita','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','nagano','shizuoka','shiga','kyoto','osaka','hyogo','nara','wakayama','tokushima','kagawa','ehime','kochi','fukuoka','saga','nagasaki','oita','miyazaki','okinawa'],
-            ['yamagata','niigata','toyama','ishikawa','fukui','tottori','shimane','okayama','hiroshima','yamaguchi'],
-            ['gifu','aichi','mie','kumamoto','kagoshima']
-          ], 0.78, 0.12)
+            ['hokkaido','aomori','iwate','miyagi','akita','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','nagano','shizuoka','shiga','kyoto','osaka','hyogo','nara','wakayama','tokushima','kochi','fukuoka','nagasaki','oita','miyazaki'],
+            ['yamagata','niigata','toyama','ishikawa','fukui','tottori','shimane','okayama','hiroshima','yamaguchi','saga'],
+            ['gifu','aichi','mie','kagawa','ehime','kumamoto','kagoshima','okinawa']
+          ], 0.62, 0.14, 0.72)
         },
         {
           id: 'a_mcd',
@@ -1808,42 +1813,42 @@
             OTHER_LABEL
           ],
           dist: buildDist4([
-            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','toyama','ishikawa','yamanashi','nagano','gifu','shizuoka','aichi','tottori','shimane','okayama','hiroshima','yamaguchi','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa'],
+            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','toyama','ishikawa','yamanashi','nagano','gifu','shizuoka','aichi','tottori','shimane','okayama','hiroshima','yamaguchi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa'],
             ['osaka','hyogo','kyoto','nara','shiga','wakayama'],
-            ['fukui','mie','tokushima']
-          ], 0.82, 0.10)
+            ['fukui','mie','tokushima','kagawa','ehime','kochi']
+          ], 0.72, 0.12, 0.72)
         },
         {
           id: 'a_accent',
           category: '方言・言葉',
           text: '地元で「とても・すごく」を強調する言い回しに近いのは？（親世代も含めて）',
           choices: [
-            'なまら・わや・めんこい系 / 〜だべ・〜だっぺ',
-            'めっちゃ・えらい・でら・ぶち',
-            'ばり・てげ・わっぜ・でーじ・こじゃんと',
-            OTHER_LABEL
+            'なまら・わや・しったげ / 〜だべ・〜だっぺ など',
+            'めっちゃ・えらい・でら・ぶち など',
+            'ばり・てげ・わっぜ・でーじ・こじゃんと など',
+            '1〜3以外・あまり方言の強調は聞かない'
           ],
           dist: buildDist4([
-            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','yamanashi','nagano'],
+            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','niigata','yamanashi','nagano'],
             ['toyama','ishikawa','fukui','gifu','shizuoka','aichi','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','shimane','okayama','hiroshima','yamaguchi'],
             ['tokushima','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa']
-          ], 0.82, 0.10)
+          ], 0.62, 0.14, 0.72)
         },
         {
           id: 'a_tired',
           category: '方言・言葉',
-          text: '「すごく疲れた・体がだるい」を地元っぽく言うと？（家族や周囲も含めて）',
+          text: '「すごく疲れた・体がだるい」を地元ならではの言葉で言うと？（家族や周囲も含めて）',
           choices: [
-            'こわい・けだるい・だるい',
-            'えらい・しんどい・きつい',
-            'よだきい・だれた・なんぎ・こじゃんと疲れた',
-            OTHER_LABEL
+            '「こわい」と言うことがある',
+            '「えらい」「しんどい」と言うことがある',
+            '「よだきい」「だれた」「なんぎ」「こじゃんと疲れた」と言うことがある',
+            '1〜3以外・普通に「疲れた」「だるい」と言う'
           ],
           dist: buildDist4([
-            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','yamanashi','nagano'],
+            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','niigata'],
             ['toyama','ishikawa','fukui','gifu','shizuoka','aichi','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','shimane','okayama','hiroshima','yamaguchi','tokushima','kagawa','ehime'],
             ['kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa']
-          ], 0.80, 0.10)
+          ], 0.62, 0.14, 0.72)
         },
         {
           id: 'a_sea',
@@ -1851,15 +1856,15 @@
           text: '子どもの頃、身近な「海」の印象に一番近いのは？',
           choices: [
             '県内に海がない（海を見るには県外へ行く）',
-            '冬は波が荒く雪や雷が多い海、または外洋の海が身近',
-            '比較的穏やかな海・温暖な海が身近',
-            OTHER_LABEL
+            '冬は波が荒く、雪や雷が多い海が身近だった',
+            '比較的穏やかな海・温暖な海が身近だった',
+            '1〜3以外・海があまり生活の印象にない'
           ],
           dist: buildDist4([
             ['tochigi','gunma','saitama','yamanashi','nagano','gifu','shiga','nara'],
             ['hokkaido','aomori','akita','yamagata','niigata','toyama','ishikawa','fukui','tottori','shimane','yamaguchi','fukuoka','saga','nagasaki','kumamoto','kagoshima','okinawa'],
             ['iwate','miyagi','fukushima','ibaraki','chiba','tokyo','kanagawa','shizuoka','aichi','mie','kyoto','osaka','hyogo','wakayama','okayama','hiroshima','tokushima','kagawa','ehime','kochi','oita','miyazaki']
-          ], 0.82, 0.10)
+          ], 0.50, 0.18, 0.72)
         },
         {
           id: 'a_snow',
@@ -1875,7 +1880,7 @@
             ['hokkaido','aomori','iwate','akita','yamagata','fukushima','niigata','toyama','ishikawa','fukui','nagano','tottori','shimane'],
             ['miyagi','ibaraki','tochigi','gunma','saitama','tokyo','kanagawa','yamanashi','gifu','aichi','mie','shiga','kyoto','osaka','hyogo','nara','okayama','hiroshima','yamaguchi','kagawa','fukuoka','saga'],
             ['chiba','shizuoka','wakayama','tokushima','ehime','kochi','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa']
-          ], 0.78, 0.12)
+          ], 0.50, 0.18, 0.72)
         },
         {
           id: 'a_car',
@@ -1891,7 +1896,7 @@
             ['tokyo','kanagawa','osaka','kyoto','saitama','hyogo','fukuoka'],
             ['chiba','aichi','miyagi','hiroshima','shizuoka','shiga','nara','hokkaido'],
             ['aomori','iwate','akita','yamagata','fukushima','ibaraki','tochigi','gunma','niigata','toyama','ishikawa','fukui','yamanashi','nagano','gifu','mie','wakayama','tottori','shimane','okayama','yamaguchi','tokushima','kagawa','ehime','kochi','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa']
-          ], 0.78, 0.12)
+          ], 0.50, 0.18, 0.72)
         },
 
         // --- Layer M: 全国クロス境界線 & 隣接県タイブレーク（12問） ---
@@ -1906,10 +1911,10 @@
             OTHER_LABEL
           ],
           dist: buildDist4([
-            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','toyama','ishikawa','yamanashi','nagano','gifu','shizuoka','aichi','tottori','shimane','okayama','hiroshima','yamaguchi','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa'],
+            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','toyama','ishikawa','yamanashi','nagano','gifu','shizuoka','aichi','shiga','tottori','shimane','okayama','hiroshima','yamaguchi','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa'],
             ['osaka','hyogo','nara','wakayama'],
-            ['kyoto','shiga','mie','fukui','tokushima']
-          ], 0.84, 0.08)
+            ['kyoto','mie','fukui','tokushima']
+          ], 0.72, 0.12, 0.72)
         },
         {
           id: 'm_pitch_hashi',
@@ -1918,14 +1923,14 @@
           choices: [
             '「橋」は後ろが上がり、「箸」は前が上がる（標準語と同じ）',
             '「橋」は前が上がり、「箸」は後ろが上がる（標準語と逆になりがち）',
-            'あまり区別せず、ほぼ平坦に発音することが多い',
+            'あまり区別せず平坦、または標準語とも関西とも違う独自のリズム',
             OTHER_LABEL
           ],
           dist: buildDist4([
-            ['hokkaido','aomori','iwate','akita','gunma','saitama','chiba','tokyo','kanagawa','niigata','yamanashi','nagano','gifu','shizuoka','aichi','tottori','shimane','okayama','hiroshima','yamaguchi','fukuoka','oita','kagoshima'],
+            ['hokkaido','aomori','iwate','akita','gunma','saitama','chiba','tokyo','kanagawa','niigata','yamanashi','nagano','gifu','shizuoka','aichi','tottori','shimane','okayama','hiroshima','yamaguchi','fukuoka','oita'],
             ['toyama','ishikawa','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tokushima','kagawa','ehime','kochi'],
-            ['miyagi','yamagata','fukushima','ibaraki','tochigi','fukui','saga','nagasaki','kumamoto','miyazaki','okinawa']
-          ], 0.78, 0.12)
+            ['miyagi','yamagata','fukushima','ibaraki','tochigi','fukui','saga','nagasaki','kumamoto','miyazaki','kagoshima','okinawa']
+          ], 0.62, 0.14, 0.72)
         },
         {
           id: 'm_school_shoes',
@@ -1938,10 +1943,10 @@
             OTHER_LABEL
           ],
           dist: buildDist4([
-            ['ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','shizuoka','gifu','aichi','mie','tottori','shimane','yamaguchi','tokushima','kagawa','ehime','kochi','kumamoto','oita','miyazaki','kagoshima','okinawa'],
-            ['hokkaido','shiga','kyoto','osaka','hyogo','nara','wakayama','okayama','hiroshima','fukuoka','saga','nagasaki'],
-            ['aomori','iwate','miyagi','akita','yamagata','fukushima','niigata','toyama','ishikawa','fukui','nagano']
-          ], 0.80, 0.10)
+            ['ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','shizuoka','gifu','aichi','mie','tottori','shimane','yamaguchi','tokushima','kumamoto','oita','miyazaki','kagoshima','okinawa'],
+            ['hokkaido','shiga','kyoto','osaka','hyogo','nara','okayama','hiroshima','kagawa','ehime','kochi','fukuoka','saga','nagasaki'],
+            ['aomori','iwate','miyagi','akita','yamagata','fukushima','niigata','toyama','ishikawa','fukui','nagano','wakayama']
+          ], 0.72, 0.12, 0.72)
         },
         {
           id: 'm_bruise',
@@ -1955,9 +1960,9 @@
           ],
           dist: buildDist4([
             ['tokyo','kanagawa','shizuoka','aichi','gifu','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','okayama','kagawa','tokushima','kochi','okinawa'],
-            ['hokkaido','miyagi','ibaraki','tochigi','gunma','saitama','chiba','yamanashi','nagano'],
-            ['aomori','iwate','akita','yamagata','fukushima','niigata','toyama','ishikawa','fukui','tottori','shimane','hiroshima','yamaguchi','ehime','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima']
-          ], 0.78, 0.12)
+            ['hokkaido','gunma','saitama','yamanashi','nagano'],
+            ['aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','chiba','niigata','toyama','ishikawa','fukui','tottori','shimane','hiroshima','yamaguchi','ehime','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima']
+          ], 0.62, 0.14, 0.72)
         },
         {
           id: 'm_tickle',
@@ -1970,17 +1975,17 @@
             OTHER_LABEL
           ],
           dist: buildDist4([
-            ['hokkaido','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','nagano','shizuoka'],
+            ['ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','nagano','shizuoka'],
             ['toyama','ishikawa','fukui','gifu','aichi','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','shimane','okayama','hiroshima','yamaguchi','tokushima','kagawa','ehime','kochi'],
-            ['aomori','iwate','miyagi','akita','yamagata','fukushima','niigata','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa']
-          ], 0.80, 0.10)
+            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','niigata','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa']
+          ], 0.72, 0.12, 0.72)
         },
         {
           id: 'm_gomibukuro',
           category: '暮らしのルール',
           text: '実家の燃えるゴミの出し方として一番近かったのは？',
           choices: [
-            '自治体指定の有料ゴミ袋をスーパーやコンビニで買って出していた',
+            '自治体指定の有料ゴミ袋を買って出していた（分別は標準的）',
             '市販の半透明の袋でそのまま出せて、指定袋を買う感覚がなかった',
             '分別がとても細かく、何種類もの袋や回収日に分けていた',
             OTHER_LABEL
@@ -1989,23 +1994,23 @@
             ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','chiba','niigata','yamanashi','nagano','gifu','aichi','mie','shiga','kyoto','hyogo','nara','tottori','shimane','okayama','yamaguchi','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa'],
             ['tokyo','kanagawa','saitama','osaka','wakayama','hiroshima'],
             ['toyama','ishikawa','fukui','shizuoka','tokushima']
-          ], 0.76, 0.14)
+          ], 0.50, 0.18, 0.72)
         },
         {
           id: 'm_commute_school',
           category: '学校・通学',
-          text: '中学・高校の通学スタイルとして周囲で一番多かったのは？',
+          text: '高校時代の通学スタイルとして、周囲で一番多かったのは？',
           choices: [
-            '満員電車や地下鉄・バスでの通学が当たり前だった',
-            '自転車（ヘルメットやカッパ着用）で長距離を通学する人が多かった',
-            '親の車での送迎やスクールバス、または徒歩通学が中心だった',
-            OTHER_LABEL
+            '電車・地下鉄・路線バスなど公共交通機関での通学が主流だった',
+            '自転車通学が主流だった（ヘルメットの有無を問わず）',
+            '親の車での送迎・スクールバス・原付バイクなど車やバイク系が目立った',
+            '徒歩通学や寮生活など、1〜3には当てはまらない'
           ],
           dist: buildDist4([
             ['tokyo','kanagawa','saitama','chiba','osaka','hyogo','kyoto','fukuoka'],
-            ['ibaraki','tochigi','gunma','shizuoka','aichi','gifu','mie','shiga','nara','wakayama','okayama','hiroshima','kagawa','ehime','tokushima','saga','kumamoto','miyazaki'],
-            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','niigata','toyama','ishikawa','fukui','yamanashi','nagano','tottori','shimane','yamaguchi','kochi','nagasaki','oita','kagoshima','okinawa']
-          ], 0.76, 0.14)
+            ['ibaraki','tochigi','gunma','shizuoka','aichi','gifu','mie','shiga','nara','wakayama','okayama','hiroshima','kagawa','ehime','tokushima','kochi','saga','kumamoto','miyazaki'],
+            ['hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','niigata','toyama','ishikawa','fukui','yamanashi','nagano','tottori','shimane','yamaguchi','nagasaki','oita','kagoshima','okinawa']
+          ], 0.42, 0.22, 0.72)
         },
         {
           id: 'm_tb_kanto',
@@ -2014,14 +2019,14 @@
           choices: [
             '同じ県内に海・山・繁華街・住宅街が全部あり、県内で大抵そろう感覚がある',
             '「何もない」と言われがちだが大型モールが多く、都心にも出やすくて住みやすい',
-            '地元そのものが都心、または都心と直結していて「上京」という言葉にピンとこない',
+            '生活圏そのものが大都市の中心と直結していて、「都会に出る」という感覚が薄い',
             OTHER_LABEL
           ],
           dist: buildDist4([
             ['kanagawa'],
             ['saitama','chiba'],
             ['tokyo']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'm_tb_kansai',
@@ -2037,7 +2042,7 @@
             ['osaka'],
             ['hyogo'],
             ['kyoto','nara','shiga']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'm_tb_chugoku',
@@ -2053,7 +2058,7 @@
             ['tottori'],
             ['shimane'],
             ['okayama','hiroshima']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'm_tb_kyushu',
@@ -2069,7 +2074,7 @@
             ['fukuoka'],
             ['saga','nagasaki'],
             ['kumamoto','oita','miyazaki','kagoshima']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'm_tb_north',
@@ -2085,7 +2090,7 @@
             ['aomori'],
             ['akita','yamagata','niigata'],
             ['iwate','miyagi','fukushima']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
 
         // --- Layer B: 体感・記憶ベースに精査した日常・暮らしの特定質問（20問） ---
@@ -2095,15 +2100,15 @@
           text: '小中学校の朝礼や体育・休日の記憶で覚えがあるのは？',
           choices: [
             '「起立・注目・礼」の号令、または郷土かるたを暗記する習慣がある',
-            '体育の「前へならえ」や「休め」で「ヤー！」と声を出す',
-            '県民の日（都民の日）に学校が休みになるのが定番だった',
+            '体育の「休め」の号令で「ヤー！」と声を出す',
+            '地元の記念日（〇〇の日）に学校が休みになるのが定番だった',
             OTHER_LABEL
           ],
           dist: buildDist4([
             ['gunma'],
             ['fukuoka','kumamoto'],
             ['saitama','chiba','ibaraki','tokyo','yamanashi']
-          ], 0.86, 0.08)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_winter_habit',
@@ -2119,7 +2124,7 @@
             ['hokkaido'],
             ['fukui'],
             ['gunma','tochigi','ibaraki','saitama']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_morning_cafe',
@@ -2135,7 +2140,7 @@
             ['aichi','gifu'],
             ['kyoto','hyogo'],
             ['fukushima','shizuoka','akita','yamagata']
-          ], 0.86, 0.08)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_kitchen',
@@ -2151,7 +2156,7 @@
             ['osaka'],
             ['toyama'],
             ['tokushima','oita']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_street_sign',
@@ -2167,7 +2172,7 @@
             ['yamaguchi'],
             ['shiga'],
             ['kagoshima']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_tv_house',
@@ -2176,14 +2181,14 @@
           choices: [
             '鉄筋コンクリートの家が多く、台風対策の雨戸や独特の苗字が身近',
             'テレビのチャンネル数が少なく、見たい番組が遅れて放送されていた',
-            '出身トークで「区部か市部か」をまず聞かれることが多い',
+            '出身トークで県名より先に「どの駅・沿線のあたりか」を聞かれることが多い',
             OTHER_LABEL
           ],
           dist: buildDist4([
             ['okinawa'],
             ['miyazaki','fukui','yamanashi','kochi'],
             ['tokyo']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_song_area',
@@ -2192,14 +2197,14 @@
           choices: [
             '県歌を小学生の頃から暗記して、行事のたびにみんなで歌える',
             '中心部の通りの歌や「上る・下る」といった方角の言い方を知っている',
-            'うどん屋がコンビニのように身近で、県の面積が日本一小さいと教わる',
+            'うどん屋がコンビニのように身近で、車で少し走ればすぐ県外に出られる感覚がある',
             OTHER_LABEL
           ],
           dist: buildDist4([
             ['nagano'],
             ['kyoto'],
             ['kagawa']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_bike_food',
@@ -2215,7 +2220,7 @@
             ['aichi','gifu'],
             ['hiroshima'],
             ['niigata']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_season_food',
@@ -2231,7 +2236,7 @@
             ['yamagata'],
             ['iwate'],
             ['akita']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_supermarket',
@@ -2247,7 +2252,7 @@
             ['tochigi'],
             ['saga','fukuoka','nagasaki'],
             ['tottori','shimane']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_local_noodle',
@@ -2263,7 +2268,7 @@
             ['yamanashi'],
             ['mie'],
             ['kumamoto']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_tea_sweet',
@@ -2279,7 +2284,7 @@
             ['miyagi'],
             ['ishikawa'],
             ['shizuoka']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_gift_fruit',
@@ -2295,7 +2300,7 @@
             ['aomori'],
             ['ehime','wakayama'],
             ['chiba']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_town_vibe',
@@ -2311,7 +2316,7 @@
             ['nagasaki'],
             ['kanagawa'],
             ['hyogo']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_chicken',
@@ -2327,7 +2332,7 @@
             ['oita'],
             ['miyazaki'],
             ['gifu']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_fish_sun',
@@ -2343,7 +2348,7 @@
             ['kochi'],
             ['shimane'],
             ['okayama']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_daily_side',
@@ -2359,7 +2364,7 @@
             ['nara'],
             ['ibaraki'],
             ['wakayama']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_weather_split',
@@ -2375,7 +2380,7 @@
             ['fukushima'],
             ['saga'],
             ['tottori']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_local_extra',
@@ -2391,7 +2396,7 @@
             ['saitama'],
             ['toyama'],
             ['tokushima']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
         {
           id: 'b_local_extra2',
@@ -2407,7 +2412,7 @@
             ['fukuoka'],
             ['ehime'],
             ['aomori']
-          ], 0.88, 0.06)
+          ], 0.76, 0.10, 0.74)
         },
 
         // --- Layer C: 各県の「第2の矢」バックアップ質問（16問） ---
@@ -2425,7 +2430,7 @@
             ['kanagawa'],
             ['chiba'],
             ['tokyo']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_kanto_north',
@@ -2441,7 +2446,7 @@
             ['saitama'],
             ['gunma'],
             ['tochigi']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_tohoku_south',
@@ -2457,7 +2462,7 @@
             ['ibaraki'],
             ['fukushima'],
             ['miyagi']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_north_words',
@@ -2473,7 +2478,7 @@
             ['hokkaido'],
             ['aomori'],
             ['iwate']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_snow_rice',
@@ -2489,7 +2494,7 @@
             ['akita'],
             ['yamagata'],
             ['niigata']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_hokuriku_life',
@@ -2505,7 +2510,7 @@
             ['toyama'],
             ['ishikawa'],
             ['fukui']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_inland_life',
@@ -2521,7 +2526,7 @@
             ['yamanashi'],
             ['nagano'],
             ['gifu']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_tokai_words',
@@ -2537,7 +2542,7 @@
             ['shizuoka'],
             ['aichi'],
             ['mie']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_kinki_inland',
@@ -2553,7 +2558,7 @@
             ['shiga'],
             ['kyoto'],
             ['nara']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_kinki_sea',
@@ -2569,14 +2574,14 @@
             ['osaka'],
             ['hyogo'],
             ['wakayama']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_chugoku_east',
           category: '日常の記憶',
           text: '次のうち、地元の暮らしや身近な食材として一番近いのは？',
           choices: [
-            '人口が少なく自然との距離が近い・梨や白いバラの乳製品がスーパーにある',
+            '高い建物が少なく海や山がとても近い・梨や白いバラの乳製品がスーパーにある',
             '縁結びの大きな神社や神話が身近・しじみの味噌汁をよく飲む',
             '雨の日が少なく晴れが多い・桃やきびだんごが定番のお土産',
             OTHER_LABEL
@@ -2585,7 +2590,7 @@
             ['tottori'],
             ['shimane'],
             ['okayama']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_seto_backup',
@@ -2601,7 +2606,7 @@
             ['hiroshima'],
             ['yamaguchi'],
             ['kagawa']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_shikoku_backup',
@@ -2617,7 +2622,7 @@
             ['tokushima'],
             ['ehime'],
             ['kochi']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_kyushu_north',
@@ -2633,7 +2638,7 @@
             ['fukuoka'],
             ['saga'],
             ['nagasaki']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_kyushu_mid',
@@ -2641,7 +2646,7 @@
           text: '次のうち、地元の暮らしや食卓に一番近いのは？',
           choices: [
             '馬刺しがスーパーに並ぶ・春雨入りの白濁スープ麺が給食や外食にある',
-            '温泉の湧出量が多く、普段から銭湯感覚で温泉に入る人がいる',
+            '街のあちこちから湯気が上がり、普段から銭湯感覚で温泉に入る人がいる',
             '完熟マンゴーや温暖な気候・春のスポーツキャンプの話題が毎年の恒例',
             OTHER_LABEL
           ],
@@ -2649,7 +2654,7 @@
             ['kumamoto'],
             ['oita'],
             ['miyazaki']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         },
         {
           id: 'c_south_backup',
@@ -2665,7 +2670,7 @@
             ['kagoshima'],
             ['okinawa'],
             ['miyazaki']
-          ], 0.86, 0.08)
+          ], 0.74, 0.12, 0.74)
         }
       ];
 
