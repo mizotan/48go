@@ -65,6 +65,9 @@
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
       line-height: 1.55;
+      word-break: auto-phrase;
+      line-break: strict;
+      overflow-wrap: break-word;
       overflow-x: hidden;
     }
 
@@ -313,22 +316,25 @@
       line-height: 1.08;
       letter-spacing: 0.06em;
       color: var(--ink-deep);
+      text-wrap: balance;
     }
 
     .start-subtitle {
       margin: 0 0 18px;
       font-family: var(--font-serif);
-      font-size: 17px;
+      font-size: clamp(16px, 4.4vw, 18px);
       font-weight: 800;
       line-height: 1.45;
       color: var(--ink-marine);
+      text-wrap: balance;
     }
 
     .start-copy {
       margin: 0;
       font-size: 13.5px;
       color: var(--ink-muted);
-      line-height: 1.7;
+      line-height: 1.75;
+      text-wrap: pretty;
     }
 
     .start-meta-line {
@@ -398,6 +404,7 @@
       text-align: center;
       font-size: 11.5px;
       color: var(--ink-muted);
+      text-wrap: balance;
     }
 
     /* ============================================================
@@ -502,10 +509,11 @@
     .q-title {
       margin: 0;
       font-family: var(--font-serif);
-      font-size: clamp(19px, 5.2vw, 22px);
+      font-size: clamp(18px, 4.8vw, 22px);
       font-weight: 800;
-      line-height: 1.5;
+      line-height: 1.52;
       color: var(--ink-deep);
+      text-wrap: balance;
     }
 
     .q-enter {
@@ -600,11 +608,15 @@
 
     .choice-label {
       padding: 13px 10px 13px 14px;
-      font-size: 14.5px;
+      font-size: clamp(13.5px, 3.8vw, 14.5px);
       font-weight: 700;
-      line-height: 1.42;
+      line-height: 1.48;
       display: flex;
       align-items: center;
+      word-break: auto-phrase;
+      line-break: strict;
+      overflow-wrap: break-word;
+      text-wrap: pretty;
     }
 
     .choice-stamp-col {
@@ -768,6 +780,7 @@
       line-height: 1.1;
       letter-spacing: 0.04em;
       color: var(--ink-deep);
+      text-wrap: balance;
       animation: pref-pop 340ms var(--ease-spring) both;
     }
 
@@ -780,7 +793,8 @@
       margin: 8px 0 0;
       font-size: 13px;
       color: var(--ink-muted);
-      line-height: 1.55;
+      line-height: 1.6;
+      text-wrap: pretty;
     }
 
     .verdict-hanko {
@@ -923,6 +937,7 @@
       letter-spacing: 0.1em;
       text-align: center;
       color: var(--ink-marine);
+      text-wrap: balance;
     }
 
     .verdict-grid {
@@ -1053,6 +1068,7 @@
       text-align: center;
       font-size: 11px;
       color: var(--ink-muted);
+      text-wrap: balance;
     }
 
     .sub-grid {
@@ -1122,6 +1138,7 @@
       display: flex;
       flex-direction: column;
       gap: 1px;
+      text-wrap: pretty;
     }
 
     .clue-row strong {
@@ -3112,11 +3129,14 @@
             ? `推定：${prefName} → 実際は${state.actualPrefName}`
             : `推定：${prefName}（外れ）`;
         }
+        const prefShareUrl = state.topPref
+          ? `https://mizotan.github.io/48go/p/${state.topPref.id}.html`
+          : SHARE_URL;
         return `${headLine}
 ${verdictLine}
 
 #第四十八号 #出身県を当てたい
-${SHARE_URL}`;
+${prefShareUrl}`;
       }
 
       function syncShareLinks() {
@@ -3150,7 +3170,7 @@ ${SHARE_URL}`;
         customImg.onload = () => {
           baseImg.src = customImg.src;
         };
-        customImg.src = `img/pref_${pref.id}.png`;
+        customImg.src = `img/pref_${pref.id}.jpg`;
       }
 
       function renderResult() {
@@ -3221,6 +3241,7 @@ ${SHARE_URL}`;
       function loadImgAsync(src) {
         return new Promise((resolve) => {
           const img = new Image();
+          if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
           img.onload = () => resolve(img);
           img.onerror = () => resolve(null);
           img.src = src;
@@ -3228,19 +3249,36 @@ ${SHARE_URL}`;
       }
 
       function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
+        const noStart = new Set(['、', '。', '・', '！', '？', '）', '」', '』', 'ー', 'っ', 'ゃ', 'ゅ', 'ょ']);
+        const chars = Array.from(text);
+        const lines = [];
         let line = '';
-        let lines = [];
-        for (const ch of text) {
+        for (let i = 0; i < chars.length; i++) {
+          const ch = chars[i];
           const test = line + ch;
           if (ctx.measureText(test).width > maxWidth && line.length > 0) {
-            lines.push(line);
-            line = ch;
-            if (lines.length >= maxLines - 1) break;
+            if (noStart.has(ch) && line.length > 1) {
+              const moved = line.slice(-1);
+              lines.push(line.slice(0, -1));
+              line = moved + ch;
+            } else {
+              lines.push(line);
+              line = ch;
+            }
           } else {
             line = test;
           }
         }
         if (line) lines.push(line);
+        if (lines.length === 2 && lines[1].length <= 3 && lines[0].length > 6) {
+          const cut = Math.ceil(chars.length * 0.56);
+          const p1 = chars.slice(0, cut).join('');
+          const p2 = chars.slice(cut).join('');
+          if (ctx.measureText(p1).width <= maxWidth && ctx.measureText(p2).width <= maxWidth && !noStart.has(p2[0])) {
+            lines[0] = p1;
+            lines[1] = p2;
+          }
+        }
         lines.slice(0, maxLines).forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight));
       }
 
@@ -3365,7 +3403,8 @@ ${SHARE_URL}`;
         ctx.lineWidth = 2;
         ctx.strokeRect(artX - 5, artY - 5, artW + 10, artH + 10);
 
-        const artImg = await loadImgAsync(DEFAULT_RESULT_ART);
+        let artImg = state.topPref ? await loadImgAsync(`img/pref_${state.topPref.id}.jpg`) : null;
+        if (!artImg) artImg = await loadImgAsync(DEFAULT_RESULT_ART);
         if (artImg) {
           ctx.drawImage(artImg, artX, artY, artW, artH);
         }
